@@ -3,6 +3,8 @@
  * Reusable HTML email template builders for Ayurda Clinics notification system.
  */
 
+const { escapeStringFields } = require("./escapeHtml");
+
 const CLINIC_NAME = process.env.CLINIC_NAME || "Ayurda Clinics";
 const CLINIC_PHONE = process.env.CLINIC_PHONE || "+91-98765-43210";
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
@@ -200,8 +202,12 @@ const adminAppointmentAlertTemplate = ({ name, phone, email, department, preferr
   return emailWrapper(content);
 };
 
+// Every template receives patient-supplied text (name, department, time...),
+// so escape string parameters before they reach the HTML.
+const withEscapedParams = (template) => (params) => template(escapeStringFields(params));
+
 module.exports = {
-  welcomeEmailTemplate,
-  appointmentConfirmationTemplate,
-  adminAppointmentAlertTemplate,
+  welcomeEmailTemplate: withEscapedParams(welcomeEmailTemplate),
+  appointmentConfirmationTemplate: withEscapedParams(appointmentConfirmationTemplate),
+  adminAppointmentAlertTemplate: withEscapedParams(adminAppointmentAlertTemplate),
 };

@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 const adminLogin = (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     return res.status(400).json({
       success: false,
       message: "Email and password are required",
@@ -19,7 +19,6 @@ const adminLogin = (req, res) => {
       return res.status(500).json({
         success: false,
         message: "Login failed",
-        error: error.message,
       });
     }
 
