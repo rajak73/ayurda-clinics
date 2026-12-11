@@ -5,3 +5,16 @@
 
 node_modules/
 dist/
+
+# Dependencies and runtime uploads (never commit these)
+**/node_modules/
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+# Already-tracked images in backend/public/uploads stay tracked so existing
+# doctor photos keep working; new uploads are ignored.
+
+# Logs / OS files
+*.log
+npm-debug.log*
+.DS_Store
+coverage/
