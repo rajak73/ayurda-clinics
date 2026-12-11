@@ -28,8 +28,22 @@ services:
       - key: DB_NAME
         sync: false
         
-      # Security Token Secret
+      # Security Token Secret (required; server refuses to start without it)
       - key: JWT_SECRET
+        sync: false
+      - key: NODE_ENV
+        value: production
+
+      # Razorpay payments (required for online payments)
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+
+      # First admin account; only used while the admins table is empty
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
         sync: false
         
       # SMTP Email Notifications config
