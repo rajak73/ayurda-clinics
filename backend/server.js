@@ -1,55 +1,32 @@
-const express = require("express");
-const cors = require("cors");
-const path = require("path");
 require("dotenv").config();
 
-// Import DB Initializer
 const initDatabase = require("./dbInit");
+const { createApp } = require("./app");
 
-// Import Routes
-const appointmentRoutes = require("./routes/appointmentRoutes");
-const adminRoutes = require("./routes/adminRoutes");
-const doctorRoutes = require("./routes/doctorRoutes");
-const serviceRoutes = require("./routes/serviceRoutes");
-const testimonialRoutes = require("./routes/testimonialRoutes");
-const faqRoutes = require("./routes/faqRoutes");
-const paymentRoutes = require("./routes/paymentRoutes");
-const userRoutes = require("./routes/userRoutes");
+const start = async () => {
+  // Tokens signed with an empty/undefined secret are forgeable: refuse to start.
+  if (!process.env.JWT_SECRET) {
+    console.error("JWT_SECRET is not set. Refusing to start.");
+    process.exit(1);
+  }
 
-const app = express();
+  if (process.env.NODE_ENV === "production" && !process.env.CORS_ORIGINS && !process.env.FRONTEND_URL) {
+    console.warn("FRONTEND_URL / CORS_ORIGINS not set: browser requests from other origins will be rejected.");
+  }
 
-// Enable CORS
-app.use(cors());
+  // Create/upgrade tables BEFORE accepting traffic.
+  try {
+    await initDatabase();
+  } catch (error) {
+    console.error("Startup aborted: database initialization failed.");
+    process.exit(1);
+  }
 
-// Support JSON payloads up to 10MB (for base64 image uploads)
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ limit: "10mb", extended: true }));
+  const app = createApp();
+  const PORT = process.env.PORT || 5001;
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+};
 
-// Serve uploads folder statically
-app.use("/uploads", express.static(path.join(__dirname, "public", "uploads")));
-
-// Run database initialization
-initDatabase();
-
-// Register API Routes
-app.use("/api/appointments", appointmentRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/doctors", doctorRoutes);
-app.use("/api/services", serviceRoutes);
-app.use("/api", testimonialRoutes); // Testimonials and Success Stories are mounted here
-app.use("/api/faqs", faqRoutes);
-app.use("/api/payments", paymentRoutes);
-app.use("/api/users", userRoutes);
-
-app.get("/", (req, res) => {
-  res.send("Ayurda Clinics Backend Running");
-});
-
-app.get("/test", (req, res) => {
-  res.json({ message: "Backend Working" });
-});
-
-const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+start();

@@ -40,7 +40,7 @@ exports.getDoctors = async (req, res) => {
       "SELECT * FROM doctors ORDER BY id DESC"
     );
 
-    console.log("Doctors fetched:", rows);
+    console.log(`Doctors fetched: ${rows.length}`);
     res.json(rows);
   } catch (error) {
     console.error(error);

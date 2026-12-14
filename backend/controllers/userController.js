@@ -14,6 +14,20 @@ exports.register = async (req, res) => {
     });
   }
 
+  if ([name, email, phone, password].some((v) => typeof v !== "string")) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid input",
+    });
+  }
+
+  if (password.length < 8) {
+    return res.status(400).json({
+      success: false,
+      message: "Password must be at least 8 characters long",
+    });
+  }
+
   try {
     const promiseDb = db.promise();
 
@@ -74,7 +88,6 @@ exports.register = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Registration failed",
-      error: error.message,
     });
   }
 };
@@ -83,7 +96,7 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     return res.status(400).json({
       success: false,
       message: "Email and password are required",
@@ -141,7 +154,6 @@ exports.login = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Login failed",
-      error: error.message,
     });
   }
 };
@@ -236,6 +248,13 @@ exports.changePassword = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Old password and new password are required",
+    });
+  }
+
+  if (typeof oldPassword !== "string" || typeof newPassword !== "string" || newPassword.length < 8) {
+    return res.status(400).json({
+      success: false,
+      message: "New password must be at least 8 characters long",
     });
   }
 

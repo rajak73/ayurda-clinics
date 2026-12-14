@@ -28,7 +28,6 @@ const createAppointment = (req, res) => {
       return res.status(500).json({
         success: false,
         message: "Failed to validate user account",
-        error: err.message,
       });
     }
 
@@ -66,7 +65,6 @@ const createAppointment = (req, res) => {
           return res.status(500).json({
             success: false,
             message: "Failed to save appointment",
-            error: error.message,
           });
         }
 
@@ -108,7 +106,6 @@ const getAppointments = (req, res) => {
       return res.status(500).json({
         success: false,
         message: "Failed to fetch appointments",
-        error: error.message,
       });
     }
 
@@ -146,7 +143,6 @@ const updateAppointmentStatus = (req, res) => {
       return res.status(500).json({
         success: false,
         message: "Failed to update appointment status",
-        error: error.message,
       });
     }
 
@@ -173,7 +169,6 @@ const deleteAppointment = (req, res) => {
       return res.status(500).json({
         success: false,
         message: "Failed to delete appointment",
-        error: error.message,
       });
     }
 
@@ -201,7 +196,6 @@ const updateAdminNotes = (req, res) => {
       return res.status(500).json({
         success: false,
         message: "Failed to update admin notes",
-        error: error.message,
       });
     }
 

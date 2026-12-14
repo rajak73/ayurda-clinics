@@ -1,3 +1,4 @@
+const bcrypt = require("bcryptjs");
 const db = require("./db");
 
 const initDatabase = async () => {
@@ -26,14 +27,23 @@ const initDatabase = async () => {
       )
     `);
 
-    // Seed default admin if empty
+    // Seed the first admin only from environment variables. There is no
+    // built-in default password any more: set SEED_ADMIN_EMAIL and
+    // SEED_ADMIN_PASSWORD (min. 12 characters) for the first deploy, log in,
+    // then remove them from the environment.
     const [adminCountRes] = await promiseDb.query("SELECT COUNT(*) as count FROM admins");
     if (adminCountRes[0].count === 0) {
-      await promiseDb.query(`
-        INSERT INTO admins (email, password) VALUES 
-        ('admin@ayurda.com', '$2b$10$rVDm6KHKTyFR60CLnTdFqeYuLLkhqGpOqii.jW7pfR5PYXDQVjzwS')
-      `);
-      console.log("Seeded default admin successfully");
+      const seedEmail = process.env.SEED_ADMIN_EMAIL;
+      const seedPassword = process.env.SEED_ADMIN_PASSWORD;
+      if (seedEmail && seedPassword && seedPassword.length >= 12) {
+        const hashed = await bcrypt.hash(seedPassword, 10);
+        await promiseDb.query("INSERT INTO admins (email, password) VALUES (?, ?)", [seedEmail, hashed]);
+        console.log("Seeded first admin account from SEED_ADMIN_EMAIL");
+      } else {
+        console.warn(
+          "No admin account exists. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (12+ characters) and restart to create one."
+        );
+      }
     }
 
     // 1. DOCTORS TABLE
@@ -101,6 +111,7 @@ const initDatabase = async () => {
         razorpay_signature VARCHAR(255) NULL,
         consultation_fee DECIMAL(10,2) DEFAULT 0.00,
         user_id INT NULL,
+        admin_notes TEXT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
@@ -141,6 +152,10 @@ const initDatabase = async () => {
     if (!apptColNames.includes("razorpay_signature")) {
       await promiseDb.query("ALTER TABLE appointments ADD COLUMN razorpay_signature VARCHAR(255) NULL");
       console.log("Added razorpay_signature column to appointments table");
+    }
+    if (!apptColNames.includes("admin_notes")) {
+      await promiseDb.query("ALTER TABLE appointments ADD COLUMN admin_notes TEXT NULL");
+      console.log("Added admin_notes column to appointments table");
     }
     if (!apptColNames.includes("user_id")) {
       await promiseDb.query("ALTER TABLE appointments ADD COLUMN user_id INT NULL");
@@ -361,6 +376,9 @@ const initDatabase = async () => {
 
   } catch (error) {
     console.error("Database initialization failed:", error);
+    // Re-throw so the server does not start serving requests against a
+    // half-initialised schema (server.js exits on failure).
+    throw error;
   }
 };
 

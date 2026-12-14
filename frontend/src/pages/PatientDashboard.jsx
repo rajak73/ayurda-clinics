@@ -140,8 +140,8 @@ function PatientDashboard() {
       return;
     }
 
-    if (passwordForm.newPassword.length < 6) {
-      setPasswordError("Password must be at least 6 characters.");
+    if (passwordForm.newPassword.length < 8) {
+      setPasswordError("Password must be at least 8 characters.");
       return;
     }
 
@@ -543,7 +543,7 @@ function PatientDashboard() {
                     <input
                       required
                       type="password"
-                      placeholder="Min 6 characters"
+                      placeholder="Min 8 characters"
                       value={passwordForm.newPassword}
                       onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
                       className="mt-1 w-full rounded-xl border border-gray-250 px-4 py-2.5 outline-none focus:border-teal-700 text-sm"

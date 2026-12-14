@@ -27,7 +27,7 @@ function Signup() {
     if (!formData.email.trim()) return "Email is required";
     if (!formData.phone.trim()) return "Phone number is required";
     if (!/^[6-9]\d{9}$/.test(formData.phone)) return "Please enter a valid 10-digit phone number";
-    if (formData.password.length < 6) return "Password must be at least 6 characters long";
+    if (formData.password.length < 8) return "Password must be at least 8 characters long";
     return "";
   };
 
@@ -130,7 +130,7 @@ function Signup() {
                 required
                 type="password"
                 name="password"
-                placeholder="Min 6 characters"
+                placeholder="Min 8 characters"
                 value={formData.password}
                 onChange={handleChange}
                 className="w-full rounded-xl border border-gray-250 pl-11 pr-4 py-3 outline-none focus:border-teal-700 text-sm"

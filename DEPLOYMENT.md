@@ -66,12 +66,18 @@ In your Render Backend Web Service settings, go to the **Environment** tab and a
 | `JWT_SECRET` | *(Choose a secure random string)* | Secret for JWT authentication |
 | `SMTP_HOST` | `smtp.gmail.com` | SMTP Server Host |
 | `SMTP_PORT` | `587` | SMTP Server Port |
-| `SMTP_USER` | `rajakumarsoni91288@gmail.com` | Gmail account for notifications |
-| `SMTP_PASS` | `aymjgrwtltmqlpjo` | Gmail App Password |
-| `ADMIN_EMAIL` | `rajakumarsoni91288@gmail.com` | Admin email for booking alerts |
+| `SMTP_USER` | *(your Gmail address)* | Gmail account for notifications |
+| `SMTP_PASS` | *(a Gmail App Password — never commit it)* | Gmail App Password |
+| `ADMIN_EMAIL` | *(inbox that should receive booking alerts)* | Admin email for booking alerts |
 | `CLINIC_NAME` | `Ayurda Clinics` | Clinic branding name |
 | `CLINIC_PHONE` | `+91-98765-43210` | Clinic contact phone |
 | `FRONTEND_URL` | `https://your-frontend-app.onrender.com` | Production URL of the frontend |
+| `NODE_ENV` | `production` | Enables production-only safeguards (no mock payments) |
+| `CORS_ORIGINS` | *(optional)* comma-separated origins | Extra allowed browser origins; defaults to `FRONTEND_URL` |
+| `RAZORPAY_KEY_ID` | *(Razorpay dashboard)* | Required for online payments |
+| `RAZORPAY_KEY_SECRET` | *(Razorpay dashboard)* | Required to verify payment signatures |
+| `SEED_ADMIN_EMAIL` | *(first deploy only)* | Email of the first admin account |
+| `SEED_ADMIN_PASSWORD` | *(first deploy only, 12+ characters)* | Password of the first admin account; remove after first login |
 
 > [!NOTE]
 > **Database Migrations are Automatic**
@@ -108,10 +114,10 @@ In your Render Frontend Static Site settings, go to the **Environment** tab and 
 Once both frontend and backend are successfully deployed, execute these verification checks:
 
 1. **User Registration & Login**: Go to `/register`, create an account, check that welcome email notification is sent, and login successfully at `/login`.
-2. **Appointment Booking**: Navigate to `/book-appointment`, book an inquiry, perform simulation checkout, and verify email confirmation.
+2. **Appointment Booking**: Navigate to `/book-appointment`, book an inquiry, complete a Razorpay test-mode checkout, and verify email confirmation.
 3. **Admin Dashboard Access**:
    * Navigate to `/admin/login`.
-   * Log in using default credentials (email `admin@ayurda.com` with password `password`).
+   * Log in with the account created from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (there is no built-in default password). Then remove those two variables from the environment.
    * Confirm you are redirected to `/admin/dashboard`.
 4. **CRUD Actions**: Test adding/editing/deleting a Doctor, Service, Testimony, and FAQ inside the admin panel. Verify persistence on page refreshes.
 5. **Doctor Image Uploads**: Add a new doctor with a custom profile image. Check that the image is loaded correctly on the frontend `/doctors` profile list.
