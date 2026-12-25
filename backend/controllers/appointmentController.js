@@ -1,8 +1,10 @@
 const db = require("../db");
 const { sendAppointmentNotifications } = require("../utils/notificationService");
 
+const PAY_AT_CLINIC = "Pay at clinic";
+
 const createAppointment = (req, res) => {
-  const { name, phone, email, department, preferred_date, preferred_time, message } = req.body;
+  const { name, phone, email, department, preferred_date, preferred_time, message, pay_at_clinic } = req.body;
 
   if (!req.user || !req.user.id) {
     return res.status(401).json({
@@ -43,8 +45,8 @@ const createAppointment = (req, res) => {
     // 2. Insert the appointment safely
     const sql = `
       INSERT INTO appointments 
-      (patient_name, email, phone, department, preferred_date, preferred_time, message, user_id) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (patient_name, email, phone, department, preferred_date, preferred_time, message, user_id, payment_status) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     db.query(
@@ -58,6 +60,7 @@ const createAppointment = (req, res) => {
         preferred_time || null,
         message || null,
         user_id,
+        pay_at_clinic === true ? PAY_AT_CLINIC : "Unpaid",
       ],
       (error, result) => {
         if (error) {
@@ -94,6 +97,68 @@ const createAppointment = (req, res) => {
         });
       }
     );
+  });
+};
+
+// Public call-back request: no account and no online payment. It is stored as
+// an appointment without a user, to be paid at the clinic, and the clinic is
+// alerted so someone can call the patient back.
+const requestCallback = (req, res) => {
+  const body = req.body || {};
+  const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+  const name = text(body.name, 100);
+  const phone = text(body.phone, 20);
+  const department = text(body.department, 100);
+  const preferred_date = /^\d{4}-\d{2}-\d{2}$/.test(body.preferred_date) ? body.preferred_date : null;
+
+  if (!name || !department || !/^[6-9]\d{9}$/.test(phone)) {
+    return res.status(400).json({
+      success: false,
+      message: "Name, a valid 10-digit mobile number and department are required",
+    });
+  }
+
+  const appointment = {
+    name,
+    phone,
+    department,
+    preferred_date,
+    email: text(body.email, 255) || null,
+    preferred_time: text(body.preferred_time, 50) || null,
+    message: text(body.message, 2000) || null,
+  };
+
+  const sql = `
+    INSERT INTO appointments
+    (patient_name, email, phone, department, preferred_date, preferred_time, message, payment_status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+  const params = [
+    name,
+    appointment.email,
+    phone,
+    department,
+    preferred_date,
+    appointment.preferred_time,
+    appointment.message,
+    PAY_AT_CLINIC,
+  ];
+
+  db.query(sql, params, (error, result) => {
+    if (error) {
+      console.error("Error saving call-back request:", error);
+      return res.status(500).json({ success: false, message: "Failed to save your request" });
+    }
+
+    const appointmentId = result.insertId;
+    res.status(201).json({ success: true, message: "Call-back request received", appointmentId });
+
+    // Only the clinic is emailed: the patient hasn't been confirmed a slot yet.
+    setImmediate(() => {
+      sendAppointmentNotifications({ ...appointment, email: null, appointmentId }).catch((err) =>
+        console.error("[Callback] Notification error (non-fatal):", err.message)
+      );
+    });
   });
 };
 
@@ -214,6 +279,7 @@ const updateAdminNotes = (req, res) => {
 };
 module.exports = {
   createAppointment,
+  requestCallback,
   getAppointments,
   updateAppointmentStatus,
   deleteAppointment,

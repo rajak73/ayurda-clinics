@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
+import { CLINIC, whatsappHref } from "../config/clinic";
 
 export const departments = [
   "Dental Care",
@@ -10,6 +11,7 @@ export const departments = [
 ];
 
 const loadRazorpayScript = () => {
+  if (window.Razorpay) return Promise.resolve(true);
   return new Promise((resolve) => {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -20,80 +22,39 @@ const loadRazorpayScript = () => {
 };
 
 // Booking form state, checks and payment, shared by the Appointment and Contact pages.
-// loginPath is where a visitor who isn't signed in is sent.
+// Visitors without an account send a call-back request; signed-in patients book
+// and pay online or at the clinic. loginPath is where an expired session is sent.
+// The signed-in patient from localStorage, or null for a visitor.
+const readPatient = () => {
+  try {
+    return localStorage.getItem("patientToken") ? JSON.parse(localStorage.getItem("patientUser")) : null;
+  } catch {
+    return null;
+  }
+};
+
 export function useBookingForm(loginPath) {
   const navigate = useNavigate();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    email: "",
+  const [patient] = useState(readPatient);
+  const isLoggedIn = Boolean(patient);
+  const emptyForm = () => ({
+    name: patient?.name || "",
+    phone: patient?.phone || "",
+    email: patient?.email || "",
     department: "",
     preferred_date: "",
     preferred_time: "",
     message: "",
-    user_id: null,
+    user_id: patient?.id || null,
   });
 
+  const [formData, setFormData] = useState(emptyForm);
+  const [payAtClinic, setPayAtClinic] = useState(false);
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  useEffect(() => {
-    const token = localStorage.getItem("patientToken");
-    const userStr = localStorage.getItem("patientUser");
-    if (!token) {
-      navigate(loginPath);
-      return;
-    }
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setIsLoggedIn(true);
-        setFormData((prev) => ({
-          ...prev,
-          name: user.name || "",
-          phone: user.phone || "",
-          email: user.email || "",
-          user_id: user.id || null,
-        }));
-      } catch (err) {
-        console.error("Error parsing patientUser from localStorage", err);
-      }
-    }
-  }, [navigate, loginPath]);
-
-  const resetForm = () => {
-    const userStr = localStorage.getItem("patientUser");
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setFormData({
-          name: user.name || "",
-          phone: user.phone || "",
-          email: user.email || "",
-          department: "",
-          preferred_date: "",
-          preferred_time: "",
-          message: "",
-          user_id: user.id || null,
-        });
-        return;
-      } catch (e) {
-        console.error("Error resetting form with logged in user details", e);
-      }
-    }
-    setFormData({
-      name: "",
-      phone: "",
-      email: "",
-      department: "",
-      preferred_date: "",
-      preferred_time: "",
-      message: "",
-      user_id: null,
-    });
-  };
+  const resetForm = () => setFormData(emptyForm());
 
   const validateForm = () => {
     if (!formData.name.trim()) {
@@ -126,12 +87,16 @@ export function useBookingForm(loginPath) {
     });
   };
 
-  const getDepartmentWhatsAppLink = () => {
-    const phone = "917799889398";
-    const departmentText = formData.department || "appointment inquiry";
-    const message = `Hi Ayurda Clinics, I want to book an appointment for ${departmentText}. My name is ${formData.name || "Patient"}.`;
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  };
+  const getDepartmentWhatsAppLink = () =>
+    whatsappHref(
+      `Hi ${CLINIC.name}, I want to book an appointment for ${formData.department || "appointment inquiry"}. My name is ${formData.name || "Patient"}.`
+    );
+
+  const submitLabel = !isLoggedIn
+    ? "Request a call back"
+    : payAtClinic
+      ? "Book appointment"
+      : `Book & pay ₹${CLINIC.fee} online`;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -148,9 +113,24 @@ export function useBookingForm(loginPath) {
     setLoading(true);
 
     try {
+      if (!isLoggedIn) {
+        await api.post("/appointments/request", formData);
+        setSuccessMsg(`Thank you! We'll call you on ${formData.phone} to confirm your appointment.`);
+        resetForm();
+        setLoading(false);
+        return;
+      }
+
       // 1. Create Appointment
-      const res = await api.post("/appointments", formData);
+      const res = await api.post("/appointments", { ...formData, pay_at_clinic: payAtClinic });
       const appointmentId = res.data.appointmentId;
+
+      if (payAtClinic) {
+        setSuccessMsg(`Appointment booked. Please pay the ₹${CLINIC.fee} consultation fee at the clinic.`);
+        resetForm();
+        setLoading(false);
+        return;
+      }
 
       // 2. Create Payment Order
       const orderRes = await api.post("/payments/order", { appointmentId });
@@ -254,6 +234,9 @@ export function useBookingForm(loginPath) {
   return {
     formData,
     isLoggedIn,
+    payAtClinic,
+    setPayAtClinic,
+    submitLabel,
     loading,
     successMsg,
     errorMsg,
