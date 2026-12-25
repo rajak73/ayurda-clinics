@@ -1,3 +1,5 @@
+import { CLINIC, telHref, whatsappHref } from "../config/clinic";
+
 function Footer() {
   return (
     <footer className="bg-teal-950 text-white">
@@ -21,9 +23,12 @@ function Footer() {
 
         <div>
           <h3 className="text-lg font-semibold">Contact</h3>
-          <p className="mt-3 text-teal-100">Phone: 7799889398</p>
-          <p className="text-teal-100">WhatsApp: 7799889398</p>
-          <p className="text-teal-100">Timing: Mon - Sat, 9 AM - 7 PM</p>
+          <a href={telHref} className="mt-3 block text-teal-100 hover:text-white">Phone: {CLINIC.phone}</a>
+          <a href={whatsappHref()} target="_blank" rel="noreferrer" className="block text-teal-100 hover:text-white">
+            WhatsApp: {CLINIC.phone}
+          </a>
+          <p className="text-teal-100">Timing: {CLINIC.hours}</p>
+          {CLINIC.address && <p className="text-teal-100">{CLINIC.address}</p>}
         </div>
       </div>
 

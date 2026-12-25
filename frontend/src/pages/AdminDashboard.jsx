@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import api, { BACKEND_URL } from "../utils/api";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Calendar,
   Users,
-  Layers,
   Star,
-  MessageSquare,
-  LogOut,
   Download,
   Trash2,
   Eye,
@@ -19,8 +16,6 @@ import {
   X,
   Phone,
   MessageCircle,
-  BookOpen,
-  FileText,
   Save,
   AlertCircle,
   Search
@@ -36,6 +31,16 @@ import {
   Pie,
   Cell,
 } from "recharts";
+
+// Service treatments / when_to_visit arrive as JSON text or as an array.
+const parseList = (value) => {
+  if (Array.isArray(value)) return value;
+  try {
+    return JSON.parse(value) || [];
+  } catch {
+    return [];
+  }
+};
 
 function AdminDashboard({ activeSection = "appointments" }) {
   const navigate = useNavigate();
@@ -56,10 +61,6 @@ function AdminDashboard({ activeSection = "appointments" }) {
 
   // Navigation state — bound to router activeSection prop
   const activeTab = activeSection;
-
-  const setActiveTab = (tab) => {
-    navigate(`/admin/${tab}`);
-  };
 
   // Data states
   const [appointments, setAppointments] = useState([]);
@@ -147,9 +148,14 @@ function AdminDashboard({ activeSection = "appointments" }) {
     return url;
   };
 
-  // FETCH ALL DATA
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminEmail");
+    navigate("/admin/login");
+  };
+
+  // FETCH ALL DATA (loading starts true, so refreshes after an edit don't blank the page)
   const fetchData = async () => {
-    setLoading(true);
     try {
       // Fetch appointments
       const apptsRes = await api.get("/appointments");
@@ -197,14 +203,10 @@ function AdminDashboard({ activeSection = "appointments" }) {
   };
 
   useEffect(() => {
+    // Loading on mount is this effect's job, and fetchData only sets state once its requests resolve.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
   }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminEmail");
-    navigate("/admin/login");
-  };
 
   // ================= APPOINTMENTS OPERATIONS =================
   const handleStatusChange = async (id, status) => {
@@ -453,15 +455,8 @@ function AdminDashboard({ activeSection = "appointments" }) {
   };
 
   const openEditService = (service) => {
-    let treatmentsArr = [];
-    let whenToVisitArr = [];
-    try {
-      treatmentsArr = typeof service.treatments === "string" ? JSON.parse(service.treatments) : service.treatments;
-      whenToVisitArr = typeof service.when_to_visit === "string" ? JSON.parse(service.when_to_visit) : service.when_to_visit;
-    } catch (e) {
-      treatmentsArr = [];
-      whenToVisitArr = [];
-    }
+    const treatmentsArr = parseList(service.treatments);
+    const whenToVisitArr = parseList(service.when_to_visit);
 
     setServiceForm({
       title: service.title,
@@ -954,7 +949,9 @@ function AdminDashboard({ activeSection = "appointments" }) {
                                 <td className="px-6 py-4">
                                   <div className="flex flex-col">
                                     <span className={`inline-flex items-center w-max px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                      item.payment_status === 'Paid' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-100'
+                                      item.payment_status === 'Paid' ? 'bg-green-50 text-green-700 border border-green-200'
+                                        : item.payment_status === 'Pay at clinic' ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                        : 'bg-red-50 text-red-700 border border-red-100'
                                     }`}>
                                       {item.payment_status || 'Unpaid'}
                                     </span>
@@ -1200,15 +1197,8 @@ function AdminDashboard({ activeSection = "appointments" }) {
                           </thead>
                           <tbody className="divide-y">
                             {services.map((service) => {
-                              let treatmentsArr = [];
-                              let whenToVisitArr = [];
-                              try {
-                                treatmentsArr = typeof service.treatments === "string" ? JSON.parse(service.treatments) : service.treatments;
-                                whenToVisitArr = typeof service.when_to_visit === "string" ? JSON.parse(service.when_to_visit) : service.when_to_visit;
-                              } catch (e) {
-                                treatmentsArr = [];
-                                whenToVisitArr = [];
-                              }
+                              const treatmentsArr = parseList(service.treatments);
+                              const whenToVisitArr = parseList(service.when_to_visit);
 
                               return (
                                 <tr key={service.id} className="hover:bg-gray-50">

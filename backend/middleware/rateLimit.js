@@ -56,4 +56,11 @@ const registerRateLimiter = createRateLimiter({
   message: "Too many sign-up attempts. Please try again later.",
 });
 
-module.exports = { createRateLimiter, loginRateLimiter, registerRateLimiter };
+// Public call-back form: a few requests per IP per hour is plenty for a real patient.
+const callbackRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: parseInt(process.env.CALLBACK_RATE_LIMIT_MAX || "5", 10),
+  message: "Too many requests. Please call or WhatsApp the clinic instead.",
+});
+
+module.exports = { createRateLimiter, loginRateLimiter, registerRateLimiter, callbackRateLimiter };
