@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../utils/api";
 import { Star, Quote, MessageCircle } from "lucide-react";
+import { CLINIC, whatsappHref } from "../config/clinic";
 
 function Testimonials() {
   const [testimonials, setTestimonials] = useState([]);
@@ -25,10 +26,7 @@ function Testimonials() {
   }, []);
 
   const getWhatsAppLink = () => {
-    const phone = "917799889398";
-    const message =
-      "Hi Ayurda Clinics, I saw the patient testimonials and want to book an appointment.";
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    return whatsappHref(`Hi ${CLINIC.name}, I saw the patient testimonials and want to book an appointment.`);
   };
 
   if (loading) {

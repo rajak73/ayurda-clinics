@@ -12,6 +12,7 @@ import {
   Brain,
   Star,
 } from "lucide-react";
+import { whatsappHref } from "../config/clinic";
 
 function Home() {
   const departments = [
@@ -96,8 +97,7 @@ function Home() {
     },
   ];
 
-  const whatsappLink =
-    "https://wa.me/917799889398?text=Hi%20Ayurda%20Clinics%2C%20I%20want%20to%20book%20an%20appointment.";
+  const whatsappLink = whatsappHref();
 
   return (
     <main>

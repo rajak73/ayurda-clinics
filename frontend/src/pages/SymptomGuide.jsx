@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Brain, MessageCircle, AlertTriangle } from "lucide-react";
+import { CLINIC, whatsappHref } from "../config/clinic";
 
 function SymptomGuide() {
   const [symptom, setSymptom] = useState("");
@@ -138,12 +139,11 @@ function SymptomGuide() {
   };
 
   const getWhatsAppLink = () => {
-    const phone = "917799889398";
-    const message = result
-      ? `Hi Ayurda Clinics, I used the symptom guide. My concern is: ${symptom}. Suggested department: ${result.department}. I want to book an appointment.`
-      : `Hi Ayurda Clinics, I want appointment guidance.`;
-
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    return whatsappHref(
+      result
+        ? `Hi ${CLINIC.name}, I used the symptom guide. My concern is: ${symptom}. Suggested department: ${result.department}. I want to book an appointment.`
+        : `Hi ${CLINIC.name}, I want appointment guidance.`
+    );
   };
 
   return (

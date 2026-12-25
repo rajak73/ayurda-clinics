@@ -39,6 +39,13 @@ const createFakeDb = () => {
       }
       return [{ affectedRows: appt ? 1 : 0 }];
     }
+    if (s.startsWith("INSERT INTO appointments")) {
+      const columns = s.match(/\(([^)]+)\) VALUES/)[1].split(",").map((c) => c.trim());
+      const appt = { id: state.appointments.length + 1, user_id: null, status: "Pending", payment_status: "Unpaid" };
+      columns.forEach((column, i) => (appt[column] = params[i]));
+      state.appointments.push(appt);
+      return [{ insertId: appt.id }];
+    }
     throw new Error(`Fake DB: unexpected query: ${s}`);
   };
 

@@ -1,10 +1,16 @@
+import { Link } from "react-router-dom";
 import { departments, useBookingForm } from "../hooks/useBookingForm";
+import { CLINIC } from "../config/clinic";
+import PaymentChoice from "../components/PaymentChoice";
 import { CalendarCheck, MessageCircle } from "lucide-react";
 
 function Appointment() {
   const {
     formData,
     isLoggedIn,
+    payAtClinic,
+    setPayAtClinic,
+    submitLabel,
     loading,
     successMsg,
     errorMsg,
@@ -21,7 +27,7 @@ function Appointment() {
             Book an Appointment
           </h1>
           <p className="mt-3 text-gray-600">
-            Select a department and date. Secure your booking with a standard ₹500 consultation fee.
+            Select a department and date. The consultation fee is ₹{CLINIC.fee}, paid online or at the clinic.
           </p>
         </div>
 
@@ -37,7 +43,16 @@ function Appointment() {
               <h2 className="text-xl font-bold text-gray-900">
                 Inquiry & Booking Form
               </h2>
-              <p className="text-sm text-gray-500">All fields are loaded securely from your profile.</p>
+              <p className="text-sm text-gray-500">
+                {isLoggedIn ? (
+                  "Your details are filled in from your profile."
+                ) : (
+                  <>
+                    No account needed: we'll call you back.{" "}
+                    <Link to="/login?redirect=book-appointment" className="text-teal-700 underline">Sign in</Link> to pay online.
+                  </>
+                )}
+              </p>
             </div>
           </div>
 
@@ -71,7 +86,7 @@ function Appointment() {
               <label className="text-xs font-bold text-gray-500 uppercase">Email Address</label>
               <input
                 className="mt-1 w-full rounded-xl border px-4 py-3 outline-none focus:border-teal-700 bg-white read-only:bg-gray-50 read-only:text-gray-500 read-only:cursor-not-allowed"
-                placeholder="Email Address"
+                placeholder={isLoggedIn ? "Email Address" : "Email Address (optional)"}
                 name="email"
                 type="email"
                 value={formData.email}
@@ -137,6 +152,8 @@ function Appointment() {
               ></textarea>
             </div>
 
+            {isLoggedIn && <PaymentChoice payAtClinic={payAtClinic} onChange={setPayAtClinic} />}
+
             {successMsg && (
               <p className="rounded-xl bg-green-50 border border-green-100 px-4 py-3 text-green-700 text-sm font-semibold">
                 {successMsg}
@@ -153,7 +170,7 @@ function Appointment() {
               disabled={loading}
               className="mt-2 w-full rounded-full bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 disabled:bg-gray-400 transition"
             >
-              {loading ? "Submitting..." : "Proceed to Payment (₹500)"}
+              {loading ? "Submitting..." : submitLabel}
             </button>
 
             <a

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../utils/api";
 import { Smile, Sparkles, Baby, Eye, CheckCircle, MessageCircle } from "lucide-react";
+import { CLINIC, whatsappHref } from "../config/clinic";
 
 function Services() {
   const [services, setServices] = useState([]);
@@ -45,9 +46,7 @@ function Services() {
 
   const getWhatsAppLink = () => {
     if (!selected) return "";
-    const phone = "917799889398";
-    const message = `Hi Ayurda Clinics, I want to know more about ${selected.title}.`;
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    return whatsappHref(`Hi ${CLINIC.name}, I want to know more about ${selected.title}.`);
   };
 
   if (loading) {
@@ -74,7 +73,7 @@ function Services() {
     try {
       treatments = typeof selected.treatments === "string" ? JSON.parse(selected.treatments) : selected.treatments;
       whenToVisit = typeof selected.when_to_visit === "string" ? JSON.parse(selected.when_to_visit) : selected.when_to_visit;
-    } catch (e) {
+    } catch {
       treatments = [];
       whenToVisit = [];
     }
