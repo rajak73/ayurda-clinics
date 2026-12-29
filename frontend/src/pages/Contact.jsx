@@ -1,4 +1,7 @@
+import { Link } from "react-router-dom";
 import { departments, useBookingForm } from "../hooks/useBookingForm";
+import { CLINIC, telHref, whatsappHref } from "../config/clinic";
+import PaymentChoice from "../components/PaymentChoice";
 import {
   MapPin,
   Phone,
@@ -11,6 +14,9 @@ function Contact() {
   const {
     formData,
     isLoggedIn,
+    payAtClinic,
+    setPayAtClinic,
+    submitLabel,
     loading,
     successMsg,
     errorMsg,
@@ -40,7 +46,9 @@ function Contact() {
             <Phone size={28} />
           </div>
           <h2 className="mt-4 text-xl font-bold text-gray-900">Call Us</h2>
-          <p className="mt-2 text-gray-600">7799889398</p>
+          <a href={telHref} className="mt-2 block text-lg font-semibold text-teal-700 hover:underline">
+            {CLINIC.phone}
+          </a>
         </div>
 
         <div className="rounded-3xl bg-white p-6 shadow-sm">
@@ -50,7 +58,7 @@ function Contact() {
           <h2 className="mt-4 text-xl font-bold text-gray-900">
             Clinic Timing
           </h2>
-          <p className="mt-2 text-gray-600">Mon - Sat, 9 AM - 7 PM</p>
+          <p className="mt-2 text-gray-600">{CLINIC.hours}</p>
         </div>
 
         <div className="rounded-3xl bg-white p-6 shadow-sm">
@@ -58,9 +66,13 @@ function Contact() {
             <MapPin size={28} />
           </div>
           <h2 className="mt-4 text-xl font-bold text-gray-900">Location</h2>
-          <p className="mt-2 text-gray-600">
-            Add clinic address here after client confirms.
-          </p>
+          {CLINIC.address ? (
+            <p className="mt-2 text-gray-600">{CLINIC.address}</p>
+          ) : (
+            <a href={whatsappHref(`Hi ${CLINIC.name}, please share the clinic location.`)} target="_blank" rel="noreferrer" className="mt-2 block text-teal-700 hover:underline">
+              Ask for directions on WhatsApp
+            </a>
+          )}
         </div>
       </section>
 
@@ -76,10 +88,17 @@ function Contact() {
 
             <div>
               <h2 className="text-2xl font-bold text-gray-900">
-                Book Appointment Inquiry
+                Book an Appointment
               </h2>
               <p className="text-gray-600">
-                Our clinic team will contact you soon.
+                {isLoggedIn ? (
+                  "Our clinic team will confirm your slot."
+                ) : (
+                  <>
+                    No account needed: we'll call you back.{" "}
+                    <Link to="/login?redirect=contact" className="text-teal-700 underline">Sign in</Link> to pay online.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -106,7 +125,7 @@ function Contact() {
 
             <input
               className="rounded-xl border px-4 py-3 outline-none focus:border-teal-700 bg-white read-only:bg-gray-50 read-only:text-gray-500 read-only:cursor-not-allowed"
-              placeholder="Email Address"
+              placeholder={isLoggedIn ? "Email Address" : "Email Address (optional)"}
               name="email"
               type="email"
               value={formData.email}
@@ -159,6 +178,8 @@ function Contact() {
               onChange={handleChange}
             ></textarea>
 
+            {isLoggedIn && <PaymentChoice payAtClinic={payAtClinic} onChange={setPayAtClinic} />}
+
             {successMsg && (
               <p className="rounded-xl bg-green-100 px-4 py-3 text-green-700">
                 {successMsg}
@@ -175,7 +196,7 @@ function Contact() {
               disabled={loading}
               className="rounded-full bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 disabled:bg-gray-400"
             >
-              {loading ? "Submitting..." : "Submit Inquiry"}
+              {loading ? "Submitting..." : submitLabel}
             </button>
 
             <a
@@ -202,36 +223,38 @@ function Contact() {
 
           <div className="mt-6 space-y-3 text-gray-700">
             <p>
-              <strong>Phone:</strong> 7799889398
+              <strong>Phone:</strong> <a href={telHref} className="text-teal-700 hover:underline">{CLINIC.phone}</a>
             </p>
             <p>
-              <strong>WhatsApp:</strong> 7799889398
+              <strong>WhatsApp:</strong>{" "}
+              <a href={whatsappHref()} target="_blank" rel="noreferrer" className="text-teal-700 hover:underline">
+                {CLINIC.phone}
+              </a>
             </p>
             <p>
-              <strong>Timing:</strong> Mon - Sat, 9 AM - 7 PM
+              <strong>Timing:</strong> {CLINIC.hours}
             </p>
-            <p>
-              <strong>Address:</strong> Add clinic address here
-            </p>
+            {CLINIC.address && (
+              <p>
+                <strong>Address:</strong> {CLINIC.address}
+              </p>
+            )}
           </div>
 
-          <div className="mt-6 overflow-hidden rounded-2xl border">
-            <iframe
-              title="Ayurda Clinics Location"
-              src="https://www.google.com/maps?q=Hyderabad&output=embed"
-              width="100%"
-              height="300"
-              loading="lazy"
-              className="border-0"
-              allowFullScreen=""
-              referrerPolicy="no-referrer-when-downgrade"
-            ></iframe>
-          </div>
-
-          <p className="mt-3 text-sm text-gray-500">
-            Replace this map with the actual clinic Google Maps location after
-            the client shares the address.
-          </p>
+          {CLINIC.address && (
+            <div className="mt-6 overflow-hidden rounded-2xl border">
+              <iframe
+                title={`${CLINIC.name} location`}
+                src={`https://www.google.com/maps?q=${encodeURIComponent(CLINIC.address)}&output=embed`}
+                width="100%"
+                height="300"
+                loading="lazy"
+                className="border-0"
+                allowFullScreen=""
+                referrerPolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+          )}
         </div>
       </section>
     </main>
